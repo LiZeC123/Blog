@@ -38,17 +38,28 @@ cover_picture: images/openssl.png
 
 ```bash
 # CBC模式（兼容性好）
-openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -in file.txt -out file.cbc
+openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in file.txt -out file.cbc
 
 # CTR模式（高性能，无填充）
-openssl enc -aes-256-ctr -pbkdb2 -iter 100000 -salt -in file.txt -out file.ctr
+openssl enc -aes-256-ctr -pbkdb2 -iter 200000 -salt -in file.txt -out file.ctr
 
 # GCM模式（推荐，认证加密）
-openssl enc -aes-256-gcm -pbkdf2 -iter 100000 -salt -in file.txt -out file.gcm
+openssl enc -aes-256-gcm -pbkdf2 -iter 200000 -salt -in file.txt -out file.gcm
 
 # 查看支持的加密算法列表
 openssl enc -list
 ```
+
+PBKDF2算法
+-----------
+
+PBKDF2 是一种基于密码的密钥派生函数，全称是 Password-Based Key Derivation Function 2，标准化在 RFC 8018 中。它的目标不是“加密”数据，而是把一个熵通常较低的人类密码，连同盐和迭代次数，经过伪随机函数反复计算，派生出一段指定长度的密钥材料。常见构造是 PBKDF2-HMAC-SHA256 或 PBKDF2-HMAC-SHA1，其中 HMAC 作为伪随机函数。输入包括密码、盐、迭代次数和期望输出长度；输出可以截断或扩展成 AES-256 所需的 256 位密钥。盐的作用是让相同密码在不同加密场景下派生出不同密钥，防止攻击者用预计算表或彩虹表批量匹配；盐不需要保密，通常与密文一起保存。
+
+迭代次数是 PBKDF2 的核心成本参数。它表示把“密码 + 盐”经过伪随机函数重复计算的轮数。迭代次数越高，单次从密码派生密钥的计算越慢。设置迭代次数时，需要在安全性和可用性之间权衡：合法用户每次加密或解密只承担一次派生成本，而离线攻击者要对大量密码候选逐一执行同样成本。
+
+> 简而言之就是增加攻击者的计算成本, 使得他无法简单的通过常见密码表来直接暴力枚举破解密码. 但即便如此, 还是应该使用强度足够高的密码.
+
+
 
 
 为什么加密过程需要使用动态盐
