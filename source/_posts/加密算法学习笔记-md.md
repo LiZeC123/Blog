@@ -34,21 +34,54 @@ cover_picture: images/openssl.png
 | **CCM** | Counter with CBC-MAC       | CTR加密 + CBC-MAC认证                    | ✅ 内置认证 | ⚠️ 有限并行 | ❌ 不需要   | 认证失败     | ✅ 随机唯一   | ✅✅ 推荐      | 无线通信、物联网   |
 | **XTS** | XEX-based Tweaked Codebook | 专为磁盘加密设计，使用tweak值            | ❌ 无       | ✅ 支持     | ⚠️ 部分需要 | 仅影响扇区   | ✅ tweak值    | ✅✅ 专用场景  | 全盘加密           |
 
-## OpenSSL命令行示例汇总
+
+# OpenSSL 命令行示例汇总（修订版）
 
 ```bash
-# CBC模式（兼容性好）
+# CBC 模式（兼容性好，有填充）
 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in file.txt -out file.cbc
 
-# CTR模式（高性能，无填充）
-openssl enc -aes-256-ctr -pbkdb2 -iter 200000 -salt -in file.txt -out file.ctr
+# CTR 模式（高性能，无填充）
+openssl enc -aes-256-ctr -pbkdf2 -iter 200000 -salt -in file.txt -out file.ctr
 
-# GCM模式（推荐，认证加密）
-openssl enc -aes-256-gcm -pbkdf2 -iter 200000 -salt -in file.txt -out file.gcm
-
-# 查看支持的加密算法列表
+# 查看 enc 支持的加密算法列表
 openssl enc -list
 ```
+
+解密时加 `-d`，并保持密钥派生参数一致：
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in file.cbc -out file.dec.txt
+openssl enc -d -aes-256-ctr -pbkdf2 -iter 200000 -in file.ctr -out file.dec.txt
+```
+
+---
+
+`openssl enc` 不支持 AES-256-GCM、AES-256-CCM 等 AEAD 模式，而且 OpenSSL 官方明确表示未来也不会让 `enc` 支持这类模式。原因是 `enc` 的流式输出模型无法安全地处理 GCM 的认证标签验证：解密时必须先校验完整密文的认证标签，确认未被篡改后才能输出明文，而 `enc` 的设计无法保证这一点。需要 AES-256-GCM 时，推荐使用 `openssl cms`（基于证书）或编程方式调用 EVP 接口。
+
+准备接收者的公钥证书和对应私钥，例如 `recipient.crt`、`recipient.key`。
+
+```bash
+# 加密
+openssl cms -encrypt -binary -aes-256-gcm \
+  -in file.txt \
+  -out file.gcm.cms \
+  -recip recipient.crt
+
+# 解密
+openssl cms -decrypt -binary \
+  -in file.gcm.cms \
+  -out file.dec.txt \
+  -inkey recipient.key
+```
+
+说明：
+
+- `-binary` 避免对非文本数据做 MIME 编码转换。
+- `cms` 会在输出中封装算法、IV、认证标签等必要元数据，解密时会自动校验认证标签。
+- 大文件可加 `-stream` 进行流式处理。
+- 这种方式使用证书/私钥做密钥分发；如果只是本地口令加密，OpenSSL 命令行没有像 `enc` 那样简单的 GCM 口令封装，建议使用编程接口。
+
 
 PBKDF2算法
 -----------
