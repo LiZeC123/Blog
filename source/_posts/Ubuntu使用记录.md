@@ -868,19 +868,11 @@ sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.ta
 安装ffmpeg
 ---------------
 
-开源项目`ffmpeg`提供了非常好用的视频处理功能, 一般情况下仅使用ffmpeg就可以满足所有的视频处理需求. 对于Ubuntu系统, 可以使用如下指令安装
+开源项目`ffmpeg`提供了非常好用的视频处理功能, 一般情况下仅使用ffmpeg就可以满足所有的视频处理需求. 在[Release](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases)页面按照操作系统选择合适的预编译包下载到本地并解压即可.
 
-```bash
-sudo apt install ffmpeg
-```
+其中GPL版本包含更多 GPL 许可的组件, 例如x264、x265 等编码器. 而LGPL版本对闭源项目更友好. shared表示携带.so的动态链接库. 不带shared的表示静态链接. 因此通常选择gpl且不带后缀的版本即可.
 
-直接安装, 之后可使用如下指令查看安装是否成功
-
-```bash
-ffmpeg -version
-```
-
-> 如果感觉版本较旧, 可考虑使用snap安装 或者 源码编译
+> 通常系统内置的包不够新, 可能会导致缺少必要组件. 建议优先使用预编译的二进制文件.
 
 视频转码
 ---------------
