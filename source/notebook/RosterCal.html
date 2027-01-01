@@ -6,7 +6,7 @@
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
     <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%2250%22 y=%2250%22 text-anchor=%22middle%22 dominant-baseline=%22central%22 font-size=%2290%22>📅</text></svg>">
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%2250%22 y=%2250%22 text-anchor=%22middle%22 dominant-baseline=%22central%22 font-size=%2265%22>📌</text></svg>">
     <title>智能日历排班</title>
     <style>
         * {
@@ -160,27 +160,46 @@
             color: #b2c4cf;
         }
 
-        /* 表情区域 - 自动换行，适应小屏幕 */
+        /* ============================================================
+           表情区域：固定两行
+           · 第一行 (.emoji-row.ox-row)  → 牛头相关图标
+           · 第二行 (.emoji-row.pig-row) → 猪头相关图标
+           两行始终存在，即使为空也保留高度，保证所有格子纵向对齐
+           ============================================================ */
         .emoji-area {
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            align-items: center;
+            flex-direction: column;
+            gap: 4px;
+            align-items: flex-start;
             margin-top: 4px;
-            font-size: 1.2rem;
-            line-height: 1.3;
+        }
+
+        .emoji-row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            min-height: 1.5rem;
+            /* 固定行高，空行也占位 */
+            line-height: 1.5rem;
+            overflow: hidden;
         }
 
         .ox-emoji,
         .pig-combo {
             display: inline-flex;
             align-items: center;
-            background: #faf3e0;
             border-radius: 40px;
-            padding: 2px 8px 2px 6px;
-            font-size: 1rem;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            padding: 1px 8px 1px 6px;
+            font-size: 0.95rem;
+            line-height: 1.25;
             white-space: nowrap;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        .pig-combo {
+            background: #faf3e0;
         }
 
         .ox-emoji {
@@ -221,15 +240,18 @@
             }
 
             .emoji-area {
-                font-size: 1rem;
-                gap: 4px;
+                gap: 3px;
+            }
+
+            .emoji-row {
+                min-height: 1.25rem;
+                line-height: 1.25rem;
             }
 
             .ox-emoji,
             .pig-combo {
                 font-size: 0.85rem;
                 padding: 1px 5px;
-                white-space: nowrap;
             }
         }
 
@@ -245,8 +267,12 @@
             }
 
             .emoji-area {
-                font-size: 0.85rem;
-                gap: 3px;
+                gap: 2px;
+            }
+
+            .emoji-row {
+                min-height: 1.1rem;
+                line-height: 1.1rem;
             }
 
             .ox-emoji,
@@ -400,8 +426,17 @@
                     dayNumberSpan.innerText = day;
                     dayDiv.appendChild(dayNumberSpan);
 
+                    // ---------- 表情区域：固定两行结构 ----------
                     const emojiArea = document.createElement('div');
                     emojiArea.className = 'emoji-area';
+
+                    // 第一行：牛头行（始终创建，空也保留占位）
+                    const oxRow = document.createElement('div');
+                    oxRow.className = 'emoji-row ox-row';
+
+                    // 第二行：猪头行（始终创建，空也保留占位）
+                    const pigRow = document.createElement('div');
+                    pigRow.className = 'emoji-row pig-row';
 
                     if (isCurrentMonth) {
                         const ox = getOxEmoji(year, month, day);
@@ -412,7 +447,7 @@
                             oxSpan.className = 'ox-emoji';
                             oxSpan.innerText = ox;
                             oxSpan.title = '牛头排班日 (每三天一次)';
-                            emojiArea.appendChild(oxSpan);
+                            oxRow.appendChild(oxSpan);
                         }
                         if (pigCombo) {
                             const pigSpan = document.createElement('span');
@@ -423,18 +458,14 @@
                             else if (pigCombo === '🐷🌞🌙') titleText = '猪头+太阳+月亮';
                             else if (pigCombo === '🐷🌙') titleText = '猪头+月亮';
                             if (titleText) pigSpan.title = titleText;
-                            emojiArea.appendChild(pigSpan);
+                            pigRow.appendChild(pigSpan);
                         }
                     }
 
-                    // 保持布局稳定
-                    if (emojiArea.children.length === 0) {
-                        emojiArea.style.minHeight = '28px';
-                    } else {
-                        emojiArea.style.minHeight = 'auto';
-                    }
-
+                    emojiArea.appendChild(oxRow);
+                    emojiArea.appendChild(pigRow);
                     dayDiv.appendChild(emojiArea);
+
                     calendarGrid.appendChild(dayDiv);
                 }
 
